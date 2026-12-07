@@ -1,45 +1,105 @@
 # Intelligent Text Analysis
 
-A scikit-learn news topic classifier and Tkinter desktop tool for classifying text and counting words and characters.
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat) ![Tkinter](https://img.shields.io/badge/Tkinter-3776AB?style=flat) ![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=flat)
 
-**GitHub topics:** `nlp`, `text-classification`, `scikit-learn`, `naive-bayes`, `tkinter`, `document-processing`
+A desktop tool that classifies news-like text into four topics and counts words and characters from pasted text or imported documents.
+
+[Workflow](#architecture-and-workflow) · [Run locally](#installation) · [Historical results](#historical-results)
+
+## Problem
+
+A user reviewing a document may need simple text statistics and a suggested topic without switching between tools.
+
+## Objectives
+
+- Train and evaluate a reproducible four-topic classification pipeline.
+- Expose local document extraction, counting, and topic scoring through a Tkinter interface.
+
+## Key features
+
+- Accept pasted text or import TXT, text-based PDF, and DOCX files.
+- Count whitespace-separated words and characters after trimming the input.
+- Show class scores of at least 0.20, with a fallback to the highest-scoring class.
+
+## Technology stack
+
+pandas and scikit-learn for training, joblib for the local model artifact, Tkinter for the interface, and pdfplumber and python-docx for extraction.
 
 ## Methodology
 
-The training cell reads separate training and test CSVs, filters missing or unmapped examples, and fits a pipeline using up to 3,000 TF-IDF features and Multinomial Naive Bayes. The article description is the input feature. The code maps labels as follows.
+The training cell filters missing and unmapped examples, uses article descriptions as input, and fits TF-IDF with up to 3,000 features followed by Multinomial Naive Bayes. It evaluates accuracy on the separate test CSV and saves the pipeline with joblib.
 
-| ID | Topic |
+| Class ID | Topic |
 |---|---|
 | 1 | World |
 | 2 | Sports |
 | 3 | Business |
 | 4 | Sci/Tech |
 
-The desktop interface accepts pasted text and imports TXT, text-based PDF, and DOCX files. It counts whitespace-separated words and characters after trimming the input. It shows ranked category scores at or above 0.20, falling back to the highest-scoring topic.
+## Architecture and workflow
+
+```mermaid
+flowchart TD
+    A["Training CSV descriptions and labels"] --> B["Fit TF-IDF and Multinomial Naive Bayes"]
+    B --> C["Evaluate against the test CSV"]
+    B --> D["Save topic classifier with joblib"]
+    E["Pasted text or TXT, PDF, or DOCX"] --> F["Tkinter text area"]
+    F --> G["Word and character counts"]
+    F --> H["Topic scores"]
+    D --> H
+    G --> I["Display analysis"]
+    H --> I
+```
+
+## Repository structure
+
+| File | Purpose |
+|---|---|
+| [`Topicpredictionandwordcounter.ipynb`](Topicpredictionandwordcounter.ipynb) | Training cell and Tkinter application cell. |
+| [`requirements.txt`](requirements.txt) | Direct Python dependencies and Jupyter tooling. |
+| [`.gitignore`](.gitignore) | Excludes local data, credentials, and generated artifacts. |
 
 ## Installation
 
-From this repository folder, create a virtual environment and install the dependencies. The commands below use Windows PowerShell.
+From the repository root in PowerShell, create a virtual environment and install the [listed dependencies](requirements.txt).
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-The requirements list direct imports and Jupyter tooling. Package versions and runtime compatibility have yet to be tested.
+Dependency versions are unpinned. Runtime compatibility has yet to be verified.
 
-## Data, training, and execution
+## Usage
 
-The expected format matches the [AG News dataset description](https://huggingface.co/datasets/sh0416/ag_news/blob/main/README.md). The provenance of the original local CSVs has yet to be confirmed. Use an authorized original-format CSV release, such as the AG News data referenced by the [fastText benchmark script](https://github.com/facebookresearch/fastText/blob/main/classification-results.sh), subject to the source terms. For the retained loader, both files must have a header and exactly three columns in class-ID, title, description order. If the release is headerless, prepend one header row to each local file before use.
+```powershell
+.\.venv\Scripts\python.exe -m jupyter notebook Topicpredictionandwordcounter.ipynb
+```
 
-1. Place the files at `data/train.csv` and `data/test.csv`. These relative paths replace the original machine-specific paths.
-2. Run `.\.venv\Scripts\python.exe -m jupyter notebook Topicpredictionandwordcounter.ipynb` and run the first cell to train, calculate test accuracy, and write `topic_classifier.pkl` locally.
-3. Run the second cell to launch the GUI with a Python installation that provides Tkinter and access to a desktop session. Load only the joblib artifact you generated or explicitly trust.
+Run the first cell to train and write `topic_classifier.pkl`. Run the second cell with a desktop session and a Python installation that includes Tkinter. Load only a joblib artifact that you generated or explicitly trust.
 
-## Results and limitations
+## Dataset and inputs
 
-The notebook calculates test-set accuracy. The original notebook's saved output reports 86.33% accuracy. This historical result was transcribed from the source notebook and has yet to be reproduced. The class probabilities are model estimates, and the classifier is limited to the four training categories. PDF extraction relies on an embedded text layer. The datasets, model artifact, and saved outputs are excluded.
+The expected format matches AG News. The original local CSVs’ provenance remains unverified. Use an authorized release and place its files at `data/train.csv` and `data/test.csv`. Each file must have a header and exactly three columns in class-ID, title, description order. Add a header to headerless releases before using the retained loader. [AG News dataset description](https://huggingface.co/datasets/sh0416/ag_news/blob/main/README.md) · [fastText benchmark acquisition reference](https://github.com/facebookresearch/fastText/blob/main/classification-results.sh)
 
-## Follow-up work
+## Historical results
 
-Separate the training and GUI entry points, make input paths configurable, and add per-class metrics and a confusion matrix. Validate document extraction and GUI behavior with synthetic files.
+| Metric | Saved result | Evaluation data |
+|---|---:|---|
+| Accuracy | 86.33% | Separate test CSV used by the original notebook |
+
+The value comes from the original notebook’s saved output and has yet to be independently reproduced.
+
+## Known limitations
+
+- The classifier is limited to four topics. Its class probabilities are model estimates.
+- PDF import requires an embedded text layer. Token counts use whitespace, and extraction quality depends on the document.
+
+## Future improvements
+
+- Separate training and the desktop entry point, and make data locations configurable.
+- Report per-class metrics and validate file import on synthetic documents.
+
+## Acknowledgements and attribution
+
+The expected label scheme follows the AG News benchmark assembled by Xiang Zhang and used in work by Zhang, Junbo Zhao, and Yann LeCun. [Benchmark paper](https://papers.nips.cc/paper_files/paper/2015/hash/250cf8b51c773f3f8dc8b4be867a9a02-Abstract.html)
