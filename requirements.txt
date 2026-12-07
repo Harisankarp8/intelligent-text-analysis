@@ -1,0 +1,6 @@
+joblib
+jupyter
+pandas
+pdfplumber
+python-docx
+scikit-learn
